@@ -1,0 +1,120 @@
+CREATE TABLE usuarios (
+  id SERIAL PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  rol VARCHAR(20) NOT NULL,
+  url_asociada TEXT UNIQUE,
+  password_hash TEXT NOT NULL
+);
+CREATE TABLE mensajes (
+  id SERIAL PRIMARY KEY,
+  remitente_id INT REFERENCES usuarios(id),
+  receptor_id INT REFERENCES usuarios(id),
+  contenido TEXT NOT NULL,
+  fecha TIMESTAMP DEFAULT NOW(),
+  estado VARCHAR(20) DEFAULT 'enviado'
+);
+CREATE OR REPLACE FUNCTION notificar_mensaje()
+RETURNS TRIGGER AS $$
+BEGIN
+  PERFORM pg_notify('canal_mensajes', row_to_json(NEW)::text);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_mensaje
+AFTER INSERT ON mensajes
+FOR EACH ROW
+EXECUTE FUNCTION notificar_mensaje();
+Backend (Node.js + Express)
+
+Escucha NOTIFY de PostgreSQL.
+
+Valida autenticación y roles.
+
+Envía mensajes en tiempo real al frontend vía WebSocket (Socket.IO).
+
+API REST para:
+
+Crear mensajes (POST /mensajes)
+
+Crear URLs (solo admin)
+
+Listar mensajes
+
+4️⃣ Frontend (React / Next.js)
+
+Formulario para enviar mensajes (textarea + botón).
+
+Lista de mensajes en tiempo real.
+
+WebSocket/SSE para recibir mensajes instantáneamente.
+
+Autenticación de usuario (login/logout, roles).
+
+5️⃣ Flujo de un mensaje
+
+Usuario A escribe mensaje → envía.
+
+Backend valida permisos y URL del receptor.
+
+Inserta registro en mensajes.
+
+Trigger hace NOTIFY.
+
+Backend escucha NOTIFY → envía mensaje al frontend del receptor vía WebSocket.
+
+Usuario B recibe mensaje al instante.
+
+6️⃣ Dependencias principales
+
+Backend (Node.js):
+
+express → API REST
+
+pg → PostgreSQL
+
+socket.io → comunicación en tiempo real
+
+bcrypt → hash de contraseñas
+
+jsonwebtoken → autenticación JWT
+
+dotenv → variables de entorno
+
+Frontend (React/Next.js):
+
+socket.io-client → recibir mensajes en tiempo real
+
+axios → llamadas al backend
+
+react-hook-form o similar → formularios
+
+✅ Resumen de requisitos de desarrollo
+
+PostgreSQL 13+
+
+Node.js 18+
+
+WebSocket para notificaciones en tiempo real
+
+Roles y autenticación segura
+
+Validación de URLs únicas para cada usuario
+
+Guardar historial de mensajes en la BD
+
+Evitar acceso de usuarios no autorizados
+
+Si quieres, ahora puedo prepararte el código completo mínimo:
+
+Backend Express + PostgreSQL + Socket.IO
+
+Frontend React simple con formulario y lista de mensajes
+
+Trigger en PostgreSQL
+
+Autenticación básica con JWT
+
+Esto sería un prototipo funcional listo para probar localmente.
+
+¿Quieres que haga eso?
